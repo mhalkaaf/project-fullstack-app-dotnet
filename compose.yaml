@@ -216,6 +216,18 @@ services:
     restart: unless-stopped
     networks: [app]
 
+  portainer:
+    # Container dashboard. It mounts the Docker socket, which gives it full
+    # control of Docker on this machine, so it is only published on 127.0.0.1.
+    image: portainer/portainer-ce:2.45.4
+    ports:
+      - "127.0.0.1:${PORTAINER_PORT:-9448}:9443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer-data:/data
+    logging: *default-logging
+    restart: unless-stopped
+
   otel-collector:
     image: otel/opentelemetry-collector-contrib:0.123.0
     command: ["--config=/etc/otelcol-contrib/config.yaml"]
@@ -338,3 +350,4 @@ volumes:
   loki-data:
   alloy-data:
   grafana-data:
+  portainer-data:

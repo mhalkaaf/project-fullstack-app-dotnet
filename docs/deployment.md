@@ -88,6 +88,13 @@ ssh -N -L 3009:127.0.0.1:3009 -L 9098:127.0.0.1:9098 -L 8089:127.0.0.1:8089 ubun
 
 Then browse to <http://localhost:3009> (Grafana), <http://localhost:9098> (Prometheus) and <http://localhost:8089> (Kafka UI) on your laptop.
 
+Portainer is off in production, because Docker socket access is equivalent to root on the server. To use it for a while, start it, tunnel `-L 9448:127.0.0.1:9448`, open <https://localhost:9448> and create the admin user within 5 minutes; stop it again afterwards:
+
+```bash
+docker compose -f compose.yaml -f compose.prod.yaml --env-file .env.production --profile portainer up -d portainer
+docker compose -f compose.yaml -f compose.prod.yaml --env-file .env.production stop portainer
+```
+
 ## 6. Backups
 
 ```bash

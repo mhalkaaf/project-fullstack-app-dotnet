@@ -106,6 +106,11 @@ services:
         limits:
           memory: 512m
 
+  portainer:
+    # Off in production: Docker socket access is root on the server.
+    # Start it only when needed: docker compose ... --profile portainer up -d portainer
+    profiles: [portainer]
+
   otel-collector:
     deploy:
       resources:

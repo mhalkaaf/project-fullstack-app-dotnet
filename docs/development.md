@@ -75,6 +75,15 @@ dotnet-counters monitor --name OrderFlow.Api
 dotnet-trace collect --name OrderFlow.Worker
 ```
 
+## Container dashboard (Portainer)
+
+Portainer runs at <https://localhost:9448>. It shows every container's status, logs, resource use and a console, and can start, stop or restart them.
+
+- **First start:** open it within 5 minutes. Paste the setup token from `docker compose logs portainer | grep setup_token | tail -1`, then create the admin user. If you miss the window, Portainer locks the setup page; run `docker compose restart portainer` and use the new token.
+- **Certificate warning:** Portainer uses a self-signed HTTPS certificate, so the browser warns once. That is expected for a local tool.
+- **Environment:** choose the local Docker environment. The OrderFlow containers are listed under the stack named `orderflow`.
+- **Security:** Portainer mounts the Docker socket, which gives it full control of Docker on the machine. That is why it is published only on `127.0.0.1` and is switched off in production.
+
 ## Resetting local data
 
 This removes the project containers and Docker volumes, including local orders, Kafka records, and Grafana state:
