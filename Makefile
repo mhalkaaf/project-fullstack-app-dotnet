@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help restore build up down restart status logs config smoke pgbouncer pgbouncer-stats clean
+.PHONY: help restore build up down restart status logs config smoke pgbouncer pgbouncer-stats clean prod-check prod-config prod-up prod-down prod-status prod-logs prod-backup
 
 help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*## "; printf "OrderFlow commands:\n"} /^[a-zA-Z_-]+:.*## / {printf "  %-12s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -42,3 +42,29 @@ pgbouncer-stats: ## Print PgBouncer pools, stats and real PostgreSQL connections
 
 clean: ## Remove containers and project volumes
 	docker compose down --volumes --remove-orphans
+
+# --- Production (single VPS). See docs/deployment.md --------------------------
+PROD_COMPOSE := docker compose -f compose.yaml -f compose.prod.yaml --env-file .env.production
+
+prod-check: ## Check .env.production exists and has no CHANGE-ME values
+	@test -f .env.production || { echo "Missing .env.production (copy .env.production.example)"; exit 1; }
+	@! grep -n 'CHANGE-ME' .env.production || { echo "Replace the CHANGE-ME values above in .env.production"; exit 1; }
+	@echo ".env.production looks complete"
+
+prod-config: prod-check ## Validate the production Compose configuration
+	$(PROD_COMPOSE) config --quiet
+
+prod-up: prod-check ## Build and start the production stack
+	$(PROD_COMPOSE) up --build -d
+
+prod-down: ## Stop the production stack (data is kept)
+	$(PROD_COMPOSE) down
+
+prod-status: ## Show production container status
+	$(PROD_COMPOSE) ps
+
+prod-logs: ## Follow production logs for Caddy and the application
+	$(PROD_COMPOSE) logs --follow caddy frontend api worker
+
+prod-backup: ## Dump PostgreSQL to ~/orderflow-backups (keeps 7 days)
+	./deploy/backup-postgres.sh

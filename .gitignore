@@ -11,3 +11,4 @@ dist/
 *.log
 *.local
 *.tsbuildinfo
+.env.production

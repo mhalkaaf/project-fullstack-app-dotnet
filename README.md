@@ -16,6 +16,7 @@ OrderFlow is an event-driven order-processing lab for learning modern full-stack
 - Provisioned Grafana data sources, dashboard, and Prometheus alerts
 - Product, architecture, operations, and observability documentation
 - GitHub Actions CI with build checks, a full-stack smoke test and security scans (CodeQL, Trivy, gitleaks, dependency review, Dependabot)
+- Production Compose setup for a single VPS with Caddy HTTPS ([docs/deployment.md](docs/deployment.md))
 
 ## Quick start
 

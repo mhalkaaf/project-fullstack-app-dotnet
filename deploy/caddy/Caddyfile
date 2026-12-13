@@ -1,0 +1,34 @@
+# Public entry point. Caddy obtains and renews a Let's Encrypt certificate for
+# {$DOMAIN} automatically. Only the Next.js frontend is exposed; it proxies /api
+# to the .NET API on the internal network.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	# Health endpoints are for internal checks only.
+	@internal path /health /health/*
+	respond @internal 404
+
+	request_body {
+		max_size 1MB
+	}
+
+	reverse_proxy frontend:3000
+
+	log {
+		output stdout
+		format json
+	}
+}
