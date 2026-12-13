@@ -228,6 +228,18 @@ services:
     logging: *default-logging
     restart: unless-stopped
 
+  uptime-kuma:
+    # Uptime monitor and status page. Joins both networks so it can check
+    # services by their Compose names (http://api:3000/health/ready, ...).
+    image: louislam/uptime-kuma:2.5.12-slim-rootless
+    ports:
+      - "127.0.0.1:${UPTIME_KUMA_PORT:-3010}:3001"
+    volumes:
+      - uptime-kuma-data:/app/data
+    logging: *default-logging
+    restart: unless-stopped
+    networks: [app, observability]
+
   otel-collector:
     image: otel/opentelemetry-collector-contrib:0.123.0
     command: ["--config=/etc/otelcol-contrib/config.yaml"]
@@ -351,3 +363,4 @@ volumes:
   alloy-data:
   grafana-data:
   portainer-data:
+  uptime-kuma-data:

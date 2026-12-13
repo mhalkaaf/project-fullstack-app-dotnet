@@ -36,6 +36,7 @@ Open:
 - Prometheus: <http://localhost:9098>
 - Kafka UI: <http://localhost:8089>
 - Portainer (container dashboard): <https://localhost:9448> (create the admin user within 5 minutes of the first start)
+- Uptime Kuma (uptime monitor): <http://localhost:3010>
 
 Create an order from the frontend, then inspect its trace, application metrics, Kafka events, and structured logs.
 
