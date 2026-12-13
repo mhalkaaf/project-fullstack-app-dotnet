@@ -1,0 +1,196 @@
+# Build, check and smoke-test OrderFlow on every pull request and push to master.
+# Third-party actions are pinned to full commit SHAs; Dependabot keeps them updated.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  backend:
+    name: Backend (.NET)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore OrderFlow.sln
+
+      - name: Build (warnings are errors)
+        run: dotnet build OrderFlow.sln -c Release --no-restore
+
+      - name: Check NuGet packages for known vulnerabilities
+        run: |
+          dotnet list OrderFlow.sln package --vulnerable --include-transitive 2>&1 | tee vulnerable.txt
+          if grep -q -E '\b(Low|Moderate|High|Critical)\b' vulnerable.txt; then
+            echo "::error::Vulnerable NuGet packages found (see output above)"
+            exit 1
+          fi
+
+  frontend:
+    name: Frontend (Next.js)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/frontend/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Type check
+        run: npm run check
+
+      - name: Build
+        run: npm run build
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+  compose:
+    name: Compose config
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Validate compose.yaml
+        run: docker compose --env-file .env.example config --quiet
+
+  images:
+    name: Image scan (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: api
+            context: .
+            dockerfile: apps/api/Dockerfile
+          - name: worker
+            context: .
+            dockerfile: apps/worker/Dockerfile
+          - name: frontend
+            context: apps/frontend
+            dockerfile: apps/frontend/Dockerfile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          tags: orderflow-${{ matrix.name }}:ci
+          load: true
+          push: false
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+      # Full report (HIGH and CRITICAL) goes to the repository Security tab.
+      - name: Trivy scan (report)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: orderflow-${{ matrix.name }}:ci
+          format: sarif
+          output: trivy-${{ matrix.name }}.sarif
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "0"
+
+      - name: Upload results to the Security tab
+        if: always() && hashFiles(format('trivy-{0}.sarif', matrix.name)) != ''
+        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        with:
+          sarif_file: trivy-${{ matrix.name }}.sarif
+          category: trivy-image-${{ matrix.name }}
+
+      # Gate: fail the build only on CRITICAL vulnerabilities that already have a fix.
+      - name: Trivy scan (gate on fixable CRITICAL)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: orderflow-${{ matrix.name }}:ci
+          format: table
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          skip-setup-trivy: true
+
+  smoke:
+    name: Smoke test (full stack)
+    needs: [backend, frontend, compose]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Start the application services
+        run: |
+          cp .env.example .env
+          # Only what the order flow needs; the observability UI stack is not required here.
+          docker compose up --build -d frontend api worker
+
+      - name: Wait for the frontend and API to be healthy
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3008/health/ready >/dev/null && curl -fsS http://127.0.0.1:8088/health >/dev/null; then
+              echo "Ready after $((i * 5)) s"; exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Services did not become healthy in time"
+          docker compose ps -a
+          exit 1
+
+      - name: Run smoke test
+        run: node scripts/smoke-test.mjs
+
+      - name: Check traffic goes through PgBouncer
+        run: |
+          docker compose exec -T pgbouncer sh -c \
+            'PGPASSWORD="$DB_PASSWORD" psql -h 127.0.0.1 -U "$DB_USER" pgbouncer -tAc "SHOW STATS;"' \
+            | awk -F'|' '$1=="orderflow" { print "pooled transactions:", $3; if ($3 + 0 == 0) exit 1 }'
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs --tail 200
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down --volumes --remove-orphans

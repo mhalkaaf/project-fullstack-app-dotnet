@@ -1,0 +1,73 @@
+# Weekly dependency updates, every Sunday at 22:00 Jakarta time (WIB, UTC+7).
+# Updates are grouped per ecosystem: one PR for minor/patch updates and one PR
+# for major updates, so breaking changes can be reviewed separately.
+version: 2
+
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+      day: sunday
+      time: "22:00"
+      timezone: Asia/Jakarta
+    groups:
+      nuget-minor-patch:
+        update-types: [minor, patch]
+      nuget-major:
+        update-types: [major]
+
+  - package-ecosystem: npm
+    directory: /apps/frontend
+    schedule:
+      interval: weekly
+      day: sunday
+      time: "22:00"
+      timezone: Asia/Jakarta
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+      npm-major:
+        update-types: [major]
+
+  - package-ecosystem: docker
+    directories:
+      - /apps/api
+      - /apps/worker
+      - /apps/frontend
+    schedule:
+      interval: weekly
+      day: sunday
+      time: "22:00"
+      timezone: Asia/Jakarta
+    groups:
+      docker-minor-patch:
+        update-types: [minor, patch]
+      docker-major:
+        update-types: [major]
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+      day: sunday
+      time: "22:00"
+      timezone: Asia/Jakarta
+    groups:
+      compose-minor-patch:
+        update-types: [minor, patch]
+      compose-major:
+        update-types: [major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: sunday
+      time: "22:00"
+      timezone: Asia/Jakarta
+    groups:
+      actions-minor-patch:
+        update-types: [minor, patch]
+      actions-major:
+        update-types: [major]
