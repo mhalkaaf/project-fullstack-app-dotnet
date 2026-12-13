@@ -187,6 +187,17 @@ jobs:
             'PGPASSWORD="$DB_PASSWORD" psql -h 127.0.0.1 -U "$DB_USER" pgbouncer -tAc "SHOW STATS;"' \
             | awk -F'|' '$1=="orderflow" { print "pooled transactions:", $3; if ($3 + 0 == 0) exit 1 }'
 
+      - name: Start the rest of the stack and check nothing crashes
+        # Catches broken observability configs after image upgrades (collector,
+        # Tempo, Loki, Grafana), which the order flow alone does not exercise.
+        run: |
+          docker compose up -d
+          sleep 60
+          bad=$(docker compose ps -a --format '{{.Service}} {{.State}} {{.ExitCode}}' \
+            | awk '$2=="restarting" || ($2=="exited" && $3!="0") || $2=="dead" || $2=="created"')
+          docker compose ps -a --format 'table {{.Service}}\t{{.State}}\t{{.Status}}'
+          if [ -n "$bad" ]; then echo "::error::Services not running: $bad"; exit 1; fi
+
       - name: Show logs on failure
         if: failure()
         run: docker compose logs --tail 200

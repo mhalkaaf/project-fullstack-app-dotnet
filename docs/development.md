@@ -101,6 +101,22 @@ Uptime Kuma runs at <http://localhost:3010>. On first visit it asks for a databa
 
 Monitors and history live in the `uptime-kuma-data` volume, so `make clean` removes them. Uptime Kuma can also send alerts (email, Telegram, Discord and others) under **Settings → Notifications**, and publish a status page.
 
+## Upgrading PostgreSQL to a new major version
+
+PostgreSQL data files only work with the major version that created them. The `postgresql-data` volume is mounted at `/var/lib/postgresql`, and PostgreSQL 18+ keeps each version in its own subfolder (`18/docker`). When Dependabot proposes a new major version, move the data with a dump and restore:
+
+```bash
+# 1. With the old version still running
+docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > orderflow.dump
+# 2. Change the image tag, then start the new version (a fresh database is created)
+docker compose up -d postgres
+# 3. Replace the fresh database with the dump
+docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d postgres -c "drop database \"$POSTGRES_DB\" with (force)" -c "create database \"$POSTGRES_DB\" owner \"$POSTGRES_USER\"" && pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner' < orderflow.dump
+docker compose restart pgbouncer api worker
+```
+
+If you only have demo data, `make clean && make up` is simpler.
+
 ## Resetting local data
 
 This removes the project containers and Docker volumes, including local orders, Kafka records, and Grafana state:
