@@ -10,3 +10,4 @@ coverage/
 dist/
 *.log
 *.local
+*.tsbuildinfo

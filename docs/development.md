@@ -119,6 +119,33 @@ Files under `database/init` run only when PostgreSQL creates an empty data volum
 5. Add duplicate-delivery and invalid-payload tests.
 6. Define retry and DLQ behavior before deployment.
 
+## Continuous integration
+
+GitHub Actions runs two workflows on every pull request and push to `master`. Security also runs every Monday, so new advisories are caught when the code hasn't changed.
+
+**CI** (`.github/workflows/ci.yml`)
+
+| Job | What it checks | Fails when |
+|---|---|---|
+| Backend | Restore and Release build of `OrderFlow.sln`; NuGet advisory check | Build error or warning, or any vulnerable NuGet package |
+| Frontend | `npm ci`, type check, `next build`, `npm audit` | Type/build error, or a high/critical advisory in production dependencies |
+| Compose config | `docker compose config` with `.env.example` | Invalid Compose file |
+| Image scan | Builds the api, worker and frontend images and scans them with Trivy | A **critical** vulnerability that has a fix. High findings are reported to the Security tab only |
+| Smoke test | Starts frontend, api, worker and their dependencies, runs `scripts/smoke-test.mjs`, checks PgBouncer handled the transactions | An order does not reach a final status |
+
+**Security** (`.github/workflows/security.yml`)
+
+| Job | Tool | Fails when |
+|---|---|---|
+| CodeQL | Static analysis of C#, TypeScript and the workflows (`security-extended` queries) | Never; findings appear in the Security tab |
+| Secret scan | gitleaks over the full git history | A secret is found |
+| Config scan | Trivy misconfiguration checks for Dockerfiles and Compose | Never yet; review the findings, then make it a gate |
+| Dependency review | Compares dependencies added by a pull request against GitHub advisories | A PR adds a dependency with a high/critical advisory |
+
+Dependabot (`.github/dependabot.yml`) opens weekly update PRs for NuGet, npm, Dockerfile and Compose images, and GitHub Actions. Actions are pinned to commit SHAs, so a moved tag cannot change what runs in CI; Dependabot updates the SHAs.
+
+If the image scan fails, read the Trivy table in the job log. Usually the fix is a newer base image or package version. If a finding does not apply, add its ID with a reason to a `.trivyignore` file.
+
 ## Production gaps
 
 Before deploying outside a local learning environment:
