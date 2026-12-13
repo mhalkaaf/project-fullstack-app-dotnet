@@ -1,5 +1,7 @@
 # OrderFlow
 
+[![CI](https://github.com/mhalkaaf/project-fullstack-app-dotnet/actions/workflows/ci.yml/badge.svg)](https://github.com/mhalkaaf/project-fullstack-app-dotnet/actions/workflows/ci.yml) [![Security](https://github.com/mhalkaaf/project-fullstack-app-dotnet/actions/workflows/security.yml/badge.svg)](https://github.com/mhalkaaf/project-fullstack-app-dotnet/actions/workflows/security.yml)
+
 OrderFlow is an event-driven order-processing lab for learning modern full-stack development, reliable messaging, and production observability. A Next.js interface lets you submit an order and watch it move through a .NET 10 API, PostgreSQL transactional outbox, Kafka, and a background worker in real time.
 
 ## What is included
@@ -13,6 +15,7 @@ OrderFlow is an event-driven order-processing lab for learning modern full-stack
 - OpenTelemetry Collector, Prometheus, Grafana, Tempo, Loki, and Alloy
 - Provisioned Grafana data sources, dashboard, and Prometheus alerts
 - Product, architecture, operations, and observability documentation
+- GitHub Actions CI with build checks, a full-stack smoke test and security scans (CodeQL, Trivy, gitleaks, dependency review, Dependabot)
 - Production Compose setup for a single VPS with Caddy HTTPS ([docs/deployment.md](docs/deployment.md))
 
 ## Quick start
