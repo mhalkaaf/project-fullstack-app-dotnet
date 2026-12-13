@@ -6,7 +6,7 @@
 Customer browser
       |
       v
-Next.js frontend -- /api route proxy --> Order API ---> PostgreSQL
+Next.js frontend -- /api route proxy --> Order API ---> PgBouncer ---> PostgreSQL
                                       |
                                       | transactional outbox publisher
                                       v
@@ -15,7 +15,7 @@ Next.js frontend -- /api route proxy --> Order API ---> PostgreSQL
                                       v
                                   Order worker
                                       |
-                                      +----------> PostgreSQL
+                                      +----------> PgBouncer ---> PostgreSQL
 
 API + worker telemetry ---> OpenTelemetry Collector ---> Tempo
 API + worker metrics -------------------------------> Prometheus
@@ -30,6 +30,7 @@ Prometheus + Tempo + Loki --------------------------> Grafana
 | Frontend (Next.js) | App Router UI, catalog/order experience, timeline polling, runtime API proxy |
 | API (.NET 10) | ASP.NET Core validation/queries, transactional order creation, outbox publishing |
 | Worker (.NET 10) | `BackgroundService` Kafka consumption, inventory/payment workflow, idempotency |
+| PgBouncer | Transaction-mode connection pooler between the .NET services and PostgreSQL |
 | PostgreSQL | Source of truth and transactional outbox |
 | Kafka | Durable lifecycle-event distribution |
 | OTel Collector | Receives OTLP telemetry and forwards traces |
@@ -99,6 +100,7 @@ Exactly-once language should be avoided unless the entire business side effectâ€
 ## Failure behavior
 
 - PostgreSQL unavailable: API readiness fails and order writes return `503`.
+- PgBouncer unavailable: same effect as PostgreSQL being unavailable; `PgBouncerDown` fires.
 - Kafka unavailable: existing API reads continue; outbox rows remain pending for later publication.
 - Worker unavailable: Kafka retains events and consumer lag grows.
 - Invalid inventory: order transitions to `FAILED` through an `inventory.rejected` event.

@@ -7,6 +7,7 @@ OrderFlow is an event-driven order-processing lab for learning modern full-stack
 - Next.js 16 App Router frontend with a runtime API proxy
 - .NET 10 ASP.NET Core API and background worker
 - PostgreSQL schema and seed products
+- PgBouncer connection pooler (transaction mode) with a Prometheus exporter
 - Kafka running in single-node KRaft mode
 - Transactional outbox and idempotent consumer foundations
 - OpenTelemetry Collector, Prometheus, Grafana, Tempo, Loki, and Alloy
@@ -41,13 +42,14 @@ OrderFlow separates the synchronous customer request from asynchronous order pro
 flowchart LR
     Browser[Browser] -->|HTTP| Next[Next.js 16 UI]
     Next -->|/api proxy| API[.NET 10 API]
-    API -->|order + outbox<br/>one transaction| DB[(PostgreSQL)]
+    API -->|order + outbox<br/>one transaction| PGB[PgBouncer]
+    PGB --> DB[(PostgreSQL)]
 
     API --> Publisher[Outbox publisher]
     Worker[.NET 10 worker] --> Publisher
     Publisher -->|key: order ID| Kafka{{Kafka}}
     Kafka -->|consumer group| Worker
-    Worker -->|idempotency claim<br/>state + next outbox event| DB
+    Worker -->|idempotency claim<br/>state + next outbox event| PGB
 
     API -. traces + metrics .-> OTel[OpenTelemetry Collector]
     Worker -. traces + metrics .-> OTel

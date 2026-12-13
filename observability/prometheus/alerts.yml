@@ -50,3 +50,23 @@ groups:
           severity: warning
         annotations:
           summary: An OrderFlow event was dead-lettered
+
+  - name: orderflow-database
+    rules:
+      - alert: PgBouncerDown
+        expr: pgbouncer_up == 0 or absent(pgbouncer_up)
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: PgBouncer is unreachable
+          description: The PgBouncer exporter cannot reach PgBouncer, so the API and worker cannot reach PostgreSQL.
+
+      - alert: PgBouncerClientsWaiting
+        expr: max(pgbouncer_pools_client_maxwait_seconds{database!="pgbouncer"}) > 1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: PgBouncer clients are waiting more than 1 s for a server connection
+          description: The server pool is saturated. Check for long transactions or raise PGBOUNCER_DEFAULT_POOL_SIZE.

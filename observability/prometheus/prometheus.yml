@@ -17,6 +17,10 @@ scrape_configs:
     static_configs:
       - targets: [otel-collector:8888]
 
+  - job_name: pgbouncer
+    static_configs:
+      - targets: [pgbouncer-exporter:9127]
+
   - job_name: prometheus
     static_configs:
       - targets: [localhost:9090]
