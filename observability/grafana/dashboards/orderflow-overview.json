@@ -60,7 +60,7 @@
       },
       "targets": [
         {
-          "expr": "1 - (sum(rate(orderflow_http_requests_total{status_code=~\"5..\",route!~\"GET /health.*\"}[5m])) / clamp_min(sum(rate(orderflow_http_requests_total{status_code!~\"4..\",route!~\"GET /health.*\"}[5m])), 0.001))",
+          "expr": "1 - ((sum(rate(orderflow_http_requests_total{status_code=~\"5..\",route!~\"GET /health.*\"}[5m])) or vector(0)) / clamp_min(sum(rate(orderflow_http_requests_total{status_code!~\"4..\",route!~\"GET /health.*\"}[5m])), 0.001))",
           "refId": "A"
         }
       ],
