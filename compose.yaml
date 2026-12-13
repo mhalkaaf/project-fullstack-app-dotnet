@@ -102,7 +102,9 @@ services:
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5438}:5432"
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      # PostgreSQL 18+ images keep data in /var/lib/postgresql/<major>/docker,
+      # so the volume is mounted one level up (allows pg_upgrade --link later).
+      - postgresql-data:/var/lib/postgresql
       - ./database/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-orderflow} -d ${POSTGRES_DB:-orderflow}"]
@@ -298,11 +300,8 @@ services:
     volumes:
       - ./observability/loki/loki.yaml:/etc/loki/local-config.yaml:ro
       - loki-data:/loki
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3100/ready"]
-      interval: 10s
-      timeout: 3s
-      retries: 10
+    # No healthcheck: since Loki 3.7 the image is distroless (no shell or wget).
+    # Readiness is still exposed on http://loki:3100/ready for Uptime Kuma.
     logging: *default-logging
     restart: unless-stopped
     networks: [observability]
@@ -316,7 +315,7 @@ services:
       - alloy-data:/var/lib/alloy/data
     depends_on:
       loki:
-        condition: service_healthy
+        condition: service_started
     logging: *default-logging
     restart: unless-stopped
     networks: [observability]
@@ -338,7 +337,7 @@ services:
       prometheus:
         condition: service_healthy
       loki:
-        condition: service_healthy
+        condition: service_started
       tempo:
         condition: service_started
     healthcheck:
@@ -355,7 +354,7 @@ networks:
   observability:
 
 volumes:
-  postgres-data:
+  postgresql-data:
   kafka-data:
   prometheus-data:
   tempo-data:

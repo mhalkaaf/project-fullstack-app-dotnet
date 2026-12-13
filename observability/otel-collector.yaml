@@ -22,8 +22,10 @@ exporters:
   prometheus:
     endpoint: 0.0.0.0:9464
     metric_expiration: 1m
-    resource_to_telemetry_conversion:
-      enabled: true
+    # Copy every resource attribute (service.name, deployment.environment, ...)
+    # onto each metric as a label. Replaces resource_to_telemetry_conversion.
+    resource_constant_labels:
+      included: ["*"]
   debug:
     verbosity: basic
 
