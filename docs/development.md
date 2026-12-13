@@ -121,7 +121,7 @@ Files under `database/init` run only when PostgreSQL creates an empty data volum
 
 ## Continuous integration
 
-GitHub Actions runs two workflows on every pull request and push to `master`. Security also runs every Monday, so new advisories are caught when the code hasn't changed.
+GitHub Actions runs two workflows on every pull request and push to `master`. Security also runs every Sunday at 22:00 WIB (15:00 UTC), so new advisories are caught when the code hasn't changed.
 
 **CI** (`.github/workflows/ci.yml`)
 
@@ -142,7 +142,7 @@ GitHub Actions runs two workflows on every pull request and push to `master`. Se
 | Config scan | Trivy misconfiguration checks for Dockerfiles and Compose | Never yet; review the findings, then make it a gate |
 | Dependency review | Compares dependencies added by a pull request against GitHub advisories | A PR adds a dependency with a high/critical advisory |
 
-Dependabot (`.github/dependabot.yml`) opens weekly update PRs for NuGet, npm, Dockerfile and Compose images, and GitHub Actions. Actions are pinned to commit SHAs, so a moved tag cannot change what runs in CI; Dependabot updates the SHAs.
+Dependabot (`.github/dependabot.yml`) checks every Sunday at 22:00 WIB for NuGet, npm, Dockerfile and Compose images, and GitHub Actions. Each ecosystem gets at most two grouped PRs: one for minor and patch updates, one for major updates. Actions are pinned to commit SHAs, so a moved tag cannot change what runs in CI; Dependabot updates the SHAs.
 
 If the image scan fails, read the Trivy table in the job log. Usually the fix is a newer base image or package version. If a finding does not apply, add its ID with a reason to a `.trivyignore` file.
 

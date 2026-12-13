@@ -8,7 +8,8 @@ on:
   push:
     branches: [master]
   schedule:
-    - cron: "17 6 * * 1" # Mondays 06:17 UTC
+    # Sundays 22:00 Jakarta time (WIB, UTC+7). GitHub cron is always UTC.
+    - cron: "0 15 * * 0"
   workflow_dispatch:
 
 permissions:
