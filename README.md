@@ -13,6 +13,7 @@ OrderFlow is an event-driven order-processing lab for learning modern full-stack
 - OpenTelemetry Collector, Prometheus, Grafana, Tempo, Loki, and Alloy
 - Provisioned Grafana data sources, dashboard, and Prometheus alerts
 - Product, architecture, operations, and observability documentation
+- Production Compose setup for a single VPS with Caddy HTTPS ([docs/deployment.md](docs/deployment.md))
 
 ## Quick start
 

@@ -1,0 +1,162 @@
+# Production overrides for a single VPS (for example Oracle Cloud Always Free,
+# Ampere A1: 2 OCPU / 12 GB). Use together with compose.yaml:
+#
+#   docker compose -f compose.yaml -f compose.prod.yaml --env-file .env.production up -d --build
+#
+# or simply `make prod-up`. See docs/deployment.md.
+#
+# What changes compared with local development:
+# - Caddy is the only service reachable from the internet (ports 80/443, automatic HTTPS).
+# - Every other port stays bound to 127.0.0.1; reach Grafana and friends through an SSH tunnel.
+# - Passwords have no defaults: Compose refuses to start until they are set.
+# - Memory limits keep the stack inside a 12 GB machine; Kafka gets an explicit heap size.
+
+x-prod-app-environment: &prod-app-environment
+  ASPNETCORE_ENVIRONMENT: Production
+  DATABASE_URL: Host=pgbouncer;Port=5432;Database=${POSTGRES_DB:-orderflow};Username=${POSTGRES_USER:-orderflow};Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.production};Maximum Pool Size=${APP_DB_MAX_POOL_SIZE:-50};No Reset On Close=true
+  OTEL_RESOURCE_ATTRIBUTES: deployment.environment=production
+
+services:
+  caddy:
+    image: caddy:2.11.8
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env.production}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in .env.production}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    volumes:
+      - ./deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      frontend:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    restart: unless-stopped
+    networks: [edge]
+
+  frontend:
+    networks: [app, observability, edge]
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
+  api:
+    environment:
+      <<: *prod-app-environment
+    deploy:
+      resources:
+        limits:
+          memory: 768m
+
+  worker:
+    environment:
+      <<: *prod-app-environment
+    deploy:
+      resources:
+        limits:
+          memory: 768m
+
+  postgres:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.production}
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+
+  pgbouncer:
+    environment:
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.production}
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+
+  pgbouncer-exporter:
+    command:
+      - --pgBouncer.connectionString=postgres://${POSTGRES_USER:-orderflow}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.production}@pgbouncer:5432/pgbouncer?sslmode=disable
+    deploy:
+      resources:
+        limits:
+          memory: 64m
+
+  kafka:
+    environment:
+      KAFKA_HEAP_OPTS: -Xms512m -Xmx1g
+    deploy:
+      resources:
+        limits:
+          memory: 1536m
+
+  kafka-ui:
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
+  otel-collector:
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+
+  prometheus:
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --storage.tsdb.retention.size=5GB
+      - --web.enable-lifecycle
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+
+  tempo:
+    deploy:
+      resources:
+        limits:
+          memory: 768m
+
+  loki:
+    deploy:
+      resources:
+        limits:
+          memory: 768m
+
+  alloy:
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+
+  grafana:
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env.production}
+      GF_SERVER_ROOT_URL: http://localhost:${GRAFANA_PORT:-3009}/
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
+networks:
+  edge:
+
+volumes:
+  caddy-data:
+  caddy-config:
