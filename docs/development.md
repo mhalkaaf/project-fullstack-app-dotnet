@@ -66,7 +66,8 @@ docker compose logs -f api worker
 docker compose logs kafka kafka-init
 docker compose exec postgres psql -U orderflow -d orderflow
 # PgBouncer admin console: SHOW POOLS; SHOW STATS; SHOW CLIENTS;
-docker compose exec -e PGPASSWORD=orderflow-local-only pgbouncer psql -h 127.0.0.1 -U orderflow pgbouncer
+make pgbouncer         # interactive console
+make pgbouncer-stats   # one-shot pools, stats and PostgreSQL backend count
 docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list
 docker compose exec kafka /opt/kafka/bin/kafka-consumer-groups.sh \
   --bootstrap-server kafka:9092 --group orderflow-worker --describe
@@ -103,7 +104,7 @@ Rules for database code under transaction pooling:
 - Npgsql must use `No Reset On Close=true`; PgBouncer does not run a reset query in transaction mode.
 - Protocol-level prepared statements are supported (`max_prepared_statements = 200`), so Npgsql `Max Auto Prepare` can be enabled later if needed.
 
-Schema migrations and admin tools that need session features should connect to PostgreSQL directly on `POSTGRES_PORT` (`5438`). PgBouncer metrics are scraped by Prometheus from `pgbouncer-exporter`, with `PgBouncerDown` and `PgBouncerClientsWaiting` alerts.
+Schema migrations and admin tools that need session features should connect to PostgreSQL directly on `POSTGRES_PORT` (`5438`). PgBouncer metrics are scraped by Prometheus from `pgbouncer-exporter` and shown in the "PgBouncer connection pooling" row of the OrderFlow Overview dashboard, with `PgBouncerDown` and `PgBouncerClientsWaiting` alerts.
 
 ## Changing database schema
 
