@@ -75,6 +75,32 @@ dotnet-counters monitor --name OrderFlow.Api
 dotnet-trace collect --name OrderFlow.Worker
 ```
 
+## Container dashboard (Portainer)
+
+Portainer runs at <https://localhost:9448>. It shows every container's status, logs, resource use and a console, and can start, stop or restart them.
+
+- **First start:** open it within 5 minutes. Paste the setup token from `docker compose logs portainer | grep setup_token | tail -1`, then create the admin user. If you miss the window, Portainer locks the setup page; run `docker compose restart portainer` and use the new token.
+- **Certificate warning:** Portainer uses a self-signed HTTPS certificate, so the browser warns once. That is expected for a local tool.
+- **Environment:** choose the local Docker environment. The OrderFlow containers are listed under the stack named `orderflow`.
+- **Security:** Portainer mounts the Docker socket, which gives it full control of Docker on the machine. That is why it is published only on `127.0.0.1` and is switched off in production.
+
+## Uptime monitoring (Uptime Kuma)
+
+Uptime Kuma runs at <http://localhost:3010>. On first visit it asks for a database: choose **SQLite** (stored in the `uptime-kuma-data` volume; no extra server needed). Then create the admin user. Monitors are not created automatically; add them in the UI with **Add New Monitor**. It shares the Compose networks, so use the service names, not `localhost`:
+
+| Monitor type | Name | URL or host |
+|---|---|---|
+| HTTP(s) | Frontend | `http://frontend:3000/health` |
+| HTTP(s) | API | `http://api:3000/health/ready` |
+| HTTP(s) | Worker | `http://worker:3001/health/ready` |
+| HTTP(s) | Grafana | `http://grafana:3000/api/health` |
+| HTTP(s) | Prometheus | `http://prometheus:9090/-/healthy` |
+| TCP Port | PgBouncer | host `pgbouncer`, port `5432` |
+| TCP Port | PostgreSQL | host `postgres`, port `5432` |
+| TCP Port | Kafka | host `kafka`, port `9092` |
+
+Monitors and history live in the `uptime-kuma-data` volume, so `make clean` removes them. Uptime Kuma can also send alerts (email, Telegram, Discord and others) under **Settings → Notifications**, and publish a status page.
+
 ## Resetting local data
 
 This removes the project containers and Docker volumes, including local orders, Kafka records, and Grafana state:

@@ -106,6 +106,17 @@ services:
         limits:
           memory: 512m
 
+  portainer:
+    # Off in production: Docker socket access is root on the server.
+    # Start it only when needed: docker compose ... --profile portainer up -d portainer
+    profiles: [portainer]
+
+  uptime-kuma:
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+
   otel-collector:
     deploy:
       resources:

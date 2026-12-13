@@ -216,6 +216,30 @@ services:
     restart: unless-stopped
     networks: [app]
 
+  portainer:
+    # Container dashboard. It mounts the Docker socket, which gives it full
+    # control of Docker on this machine, so it is only published on 127.0.0.1.
+    image: portainer/portainer-ce:2.45.4
+    ports:
+      - "127.0.0.1:${PORTAINER_PORT:-9448}:9443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer-data:/data
+    logging: *default-logging
+    restart: unless-stopped
+
+  uptime-kuma:
+    # Uptime monitor and status page. Joins both networks so it can check
+    # services by their Compose names (http://api:3000/health/ready, ...).
+    image: louislam/uptime-kuma:2.5.12-slim-rootless
+    ports:
+      - "127.0.0.1:${UPTIME_KUMA_PORT:-3010}:3001"
+    volumes:
+      - uptime-kuma-data:/app/data
+    logging: *default-logging
+    restart: unless-stopped
+    networks: [app, observability]
+
   otel-collector:
     image: otel/opentelemetry-collector-contrib:0.166.0
     command: ["--config=/etc/otelcol-contrib/config.yaml"]
@@ -338,3 +362,5 @@ volumes:
   loki-data:
   alloy-data:
   grafana-data:
+  portainer-data:
+  uptime-kuma-data:

@@ -83,10 +83,17 @@ Open `https://<your-domain>` and create an order.
 They are not exposed to the internet. Open an SSH tunnel from your laptop:
 
 ```bash
-ssh -N -L 3009:127.0.0.1:3009 -L 9098:127.0.0.1:9098 -L 8089:127.0.0.1:8089 ubuntu@<public-ip>
+ssh -N -L 3009:127.0.0.1:3009 -L 9098:127.0.0.1:9098 -L 8089:127.0.0.1:8089 -L 3010:127.0.0.1:3010 ubuntu@<public-ip>
 ```
 
-Then browse to <http://localhost:3009> (Grafana), <http://localhost:9098> (Prometheus) and <http://localhost:8089> (Kafka UI) on your laptop.
+Then browse to <http://localhost:3009> (Grafana), <http://localhost:9098> (Prometheus) and <http://localhost:8089> (Kafka UI) on your laptop. Uptime Kuma also runs in production; add `-L 3010:127.0.0.1:3010` and open <http://localhost:3010>. Create its admin user straight after the first deploy. A monitor on the same server can't tell you when the whole server is down, so pair it with a free external check if you need that.
+
+Portainer is off in production, because Docker socket access is equivalent to root on the server. To use it for a while, start it, tunnel `-L 9448:127.0.0.1:9448`, open <https://localhost:9448> and create the admin user within 5 minutes; stop it again afterwards:
+
+```bash
+docker compose -f compose.yaml -f compose.prod.yaml --env-file .env.production --profile portainer up -d portainer
+docker compose -f compose.yaml -f compose.prod.yaml --env-file .env.production stop portainer
+```
 
 ## 6. Backups
 
