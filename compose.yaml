@@ -116,7 +116,7 @@ services:
     networks: [app]
 
   pgbouncer:
-    image: edoburu/pgbouncer:v1.26.1-p0
+    image: edoburu/pgbouncer:v1.26.2-p0
     environment:
       DB_HOST: postgres
       DB_PORT: 5432
@@ -161,7 +161,7 @@ services:
     networks: [app, observability]
 
   kafka:
-    image: apache/kafka:4.3.1
+    image: apache/kafka:4.4.0
     environment:
       CLUSTER_ID: ${KAFKA_CLUSTER_ID:-MkU3OEVBNTcwNTJENDM2Qk}
       KAFKA_NODE_ID: ${KAFKA_BROKER_ID:-1}
@@ -193,7 +193,7 @@ services:
     networks: [app]
 
   kafka-init:
-    image: apache/kafka:4.3.1
+    image: apache/kafka:4.4.0
     entrypoint: ["/bin/bash", "/create-topics.sh"]
     volumes:
       - ./docker/kafka/create-topics.sh:/create-topics.sh:ro
@@ -221,7 +221,7 @@ services:
   portainer:
     # Container dashboard. It mounts the Docker socket, which gives it full
     # control of Docker on this machine, so it is only published on 127.0.0.1.
-    image: portainer/portainer-ce:2.45.4
+    image: portainer/portainer-ce:2.45.6
     ports:
       - "127.0.0.1:${PORTAINER_PORT:-9448}:9443"
     volumes:
@@ -233,7 +233,7 @@ services:
   uptime-kuma:
     # Uptime monitor and status page. Joins both networks so it can check
     # services by their Compose names (http://api:3000/health/ready, ...).
-    image: louislam/uptime-kuma:2.5.12-slim-rootless
+    image: louislam/uptime-kuma:2.5.13-slim-rootless
     ports:
       - "127.0.0.1:${UPTIME_KUMA_PORT:-3010}:3001"
     volumes:
@@ -243,7 +243,7 @@ services:
     networks: [app, observability]
 
   otel-collector:
-    image: otel/opentelemetry-collector-contrib:0.166.0
+    image: otel/opentelemetry-collector-contrib:0.167.0
     command: ["--config=/etc/otelcol-contrib/config.yaml"]
     volumes:
       - ./observability/otel-collector.yaml:/etc/otelcol-contrib/config.yaml:ro
@@ -258,7 +258,7 @@ services:
     networks: [observability]
 
   prometheus:
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
@@ -285,7 +285,7 @@ services:
     networks: [observability]
 
   tempo:
-    image: grafana/tempo:3.1.1
+    image: grafana/tempo:3.1.2
     command: ["-config.file=/etc/tempo.yaml"]
     volumes:
       - ./observability/tempo/tempo.yaml:/etc/tempo.yaml:ro
@@ -307,7 +307,7 @@ services:
     networks: [observability]
 
   alloy:
-    image: grafana/alloy:v1.22.1
+    image: grafana/alloy:v1.23.0
     command: ["run", "/etc/alloy/config.alloy", "--storage.path=/var/lib/alloy/data"]
     volumes:
       - ./observability/alloy/config.alloy:/etc/alloy/config.alloy:ro
@@ -321,7 +321,7 @@ services:
     networks: [observability]
 
   grafana:
-    image: grafana/grafana:13.4.0
+    image: grafana/grafana:13.4.1
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
