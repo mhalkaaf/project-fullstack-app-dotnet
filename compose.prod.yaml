@@ -18,7 +18,7 @@ x-prod-app-environment: &prod-app-environment
 
 services:
   caddy:
-    image: caddy:2.11.8
+    image: caddy:2.11.9
     environment:
       DOMAIN: ${DOMAIN:?Set DOMAIN in .env.production}
       ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in .env.production}
